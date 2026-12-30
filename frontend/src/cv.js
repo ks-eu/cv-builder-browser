@@ -15,9 +15,10 @@ export function payload({ header, blocks, sections }) {
   }
 }
 
-export function reduce(state, { kind, type, block, id, index, header }) {
+export function reduce(state, { kind, type, block, id, index, header, font }) {
   const { blocks, sections } = state
   if (kind === 'header') return { ...state, header }
+  if (kind === 'font') return { ...state, font }
   if (kind === 'save')
     return {
       ...state,

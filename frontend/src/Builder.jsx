@@ -243,7 +243,7 @@ export default function Builder({ state, dispatch }) {
           {active && <div className="ghost">{active.label}</div>}
         </DragOverlay>
       </DndContext>
-      <Preview state={state} />
+      <Preview state={state} dispatch={dispatch} />
     </main>
   )
 }

@@ -6,7 +6,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run src",
-    "e2e": "playwright test"
+    "e2e": "npm run build && playwright test",
+    "wasm": "wasm-pack build ../renderer --target web --out-dir ../frontend/src/wasm --release --no-pack",
+    "predev": "npm run wasm",
+    "prebuild": "npm run wasm"
   },
   "type": "module",
   "private": true,

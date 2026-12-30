@@ -33,7 +33,7 @@ test('drag sections and matching blocks, reorder, preview and export the real PD
   await expect(page.getByLabel('CV sections').getByRole('heading').first()).toHaveText('Education')
   const requests = []
   page.on('request', (r) => {
-    if (r.url().endsWith('/cv/pdf')) requests.push(r.postDataJSON())
+    if (r.method() !== 'GET' || r.url().endsWith('/cv/pdf')) requests.push(r.url())
   })
   await button('Preview').click()
   await expect(page.locator('iframe')).toBeVisible()
@@ -41,12 +41,7 @@ test('drag sections and matching blocks, reorder, preview and export the real PD
   await button('Export PDF').click()
   const file = await download
   expect(file.suggestedFilename()).toBe('cv.pdf')
-  expect(requests).toEqual([
-    {
-      header: { name: 'Alex Morgan' },
-      sections: [{ type: 'summary', entries: [{ text: 'Second line' }, { text: 'First line' }] }],
-    },
-  ])
+  expect(requests).toEqual([])
   const text = execFileSync('pdftotext', [await file.path(), '-'], { encoding: 'utf8' })
   expect(text).toMatch(/Alex Morgan[\s\S]*Second line[\s\S]*First line/)
   await page.reload()
@@ -89,13 +84,61 @@ test('changes during an export prevent a stale download', async ({ page }) => {
   await name.fill('Before')
   const downloads = []
   page.on('download', (d) => downloads.push(d))
-  await page.route('**/cv/pdf', async (route) => {
+  await page.route('**/*.wasm', async (route) => {
     await name.fill('After')
-    await route.fulfill({ contentType: 'application/pdf', body: 'old' })
+    await route.continue()
   })
   await page.getByRole('button', { name: 'Export PDF' }).click()
   await expect(name).toHaveValue('After')
   await expect(page.getByRole('button', { name: 'Preview' })).toBeEnabled()
   await expect(page.locator('.preview').getByRole('status')).toContainText('changed')
   expect(downloads).toHaveLength(0)
+})
+
+test('manual fonts work without system access and stale files require reselection', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.queryLocalFonts = async () => { throw new Error('denied') }
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'CV Builder' }).click()
+  await page.getByLabel('Full name').fill('Font test')
+  await page.getByRole('button', { name: 'Use system fonts' }).click()
+  await expect(page.getByRole('alert')).toContainText('System fonts unavailable')
+  const preview = page.getByRole('button', { name: 'Preview' })
+  await preview.click()
+  await expect(page.locator('iframe')).toBeVisible()
+  const files = page.locator('input[type=file]')
+  await files.setInputFiles({ name: 'bad.ttf', mimeType: 'font/ttf', buffer: Buffer.from('bad') })
+  await expect(page.locator('.preview')).toContainText('out of date')
+  await preview.click()
+  await expect(page.getByRole('alert')).toContainText('Could not read this font')
+  await files.setInputFiles('../renderer/fonts/LiberationSans-Italic.ttf')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export PDF' }).click()
+  const path = await (await download).path()
+  expect(execFileSync('pdffonts', [path], { encoding: 'utf8' })).toContain('LiberationSans-Italic')
+  await page.reload()
+  await page.getByRole('button', { name: 'CV Builder' }).click()
+  await expect(page.locator('.preview')).toContainText('Saved font unavailable')
+  await page.getByLabel('PDF font').selectOption('Liberation Sans')
+  await expect(page.locator('.preview')).not.toContainText('Saved font unavailable')
+})
+
+test('only reads the chosen system family and renders locally', async ({ page }) => {
+  await page.route('**/test-font.ttf', route => route.fulfill({ path: '../renderer/fonts/LiberationSans-Italic.ttf' }))
+  await page.addInitScript(() => {
+    window.queryLocalFonts = async () => [
+      { family: 'Unused', blob: () => { throw new Error('wrong font') } },
+      { family: 'Selected', blob: async () => (await fetch('/test-font.ttf')).blob() },
+    ]
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'CV Builder' }).click()
+  await page.getByLabel('Full name').fill('System font test')
+  await page.getByRole('button', { name: 'Use system fonts' }).click()
+  await page.getByLabel('PDF font').selectOption('Selected')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export PDF' }).click()
+  const path = await (await download).path()
+  expect(execFileSync('pdffonts', [path], { encoding: 'utf8' })).toContain('LiberationSans-Italic')
 })

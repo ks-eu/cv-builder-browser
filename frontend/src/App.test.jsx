@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { within, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
+import * as renderer from './render'
 import example from '../../cv.json'
 
 afterEach(() => {
@@ -96,9 +97,9 @@ test('add and reorder without dragging, then update a placed block', async () =>
 
 test('render only on request, validate contacts and invalidate stale preview', async () => {
   const request = vi
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(Response.json({ error: 'renderer_busy', message: 'Busy' }, { status: 503 }))
-    .mockResolvedValue(new Response('pdf', { headers: { 'Content-Type': 'application/pdf' } }))
+    .spyOn(renderer, 'renderPdf')
+    .mockRejectedValueOnce(Error('Could not load the PDF renderer.'))
+    .mockResolvedValue(new Blob(['pdf'], { type: 'application/pdf' }))
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:preview')
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
   render(<App />)
@@ -116,9 +117,15 @@ test('render only on request, validate contacts and invalidate stale preview', a
   fill('LinkedIn', '')
   expect(request).not.toHaveBeenCalled()
   await click('Preview')
-  expect(screen.getByRole('alert').textContent).toMatch(/busy/i)
+  expect(screen.getByRole('alert').textContent).toMatch(/could not load/i)
   await click('Preview')
   expect(screen.getByTitle('CV preview').src).toBe('blob:preview')
+  await click('Preview')
+  expect(request).toHaveBeenLastCalledWith({
+    body: JSON.stringify({ header: { name: 'Alex' }, sections: [] }),
+    family: 'Liberation Sans',
+    faces: [],
+  })
   fill('Full name', 'New name')
   expect(screen.getByText(/out of date/i)).toBeTruthy()
   expect(request).toHaveBeenCalledTimes(2)
@@ -151,4 +158,16 @@ test('warns before replacing an unsaved block with another edit', async () => {
   vi.spyOn(window, 'confirm').mockReturnValue(false)
   await click('Edit')
   expect(field('Summary text').value).toBe('In progress')
+})
+
+test('manual fonts and the default remain available without system font support', async () => {
+  render(<App />)
+  await click('CV Builder')
+  expect(screen.queryByRole('button', { name: 'Use system fonts' })).toBeNull()
+  expect(field('PDF font').value).toBe('Liberation Sans')
+  expect(screen.getByRole('button', { name: 'Open font files' })).toBeTruthy()
+})
+
+test('checks the CV limit in UTF-8 bytes before starting a worker', async () => {
+  await expect(renderer.renderPdf({ body: 'é'.repeat(1024 * 1024 + 1) })).rejects.toThrow('2 MiB')
 })
