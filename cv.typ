@@ -1,5 +1,5 @@
 #set page(paper: "a4", margin: 12mm)
-#set text(font: "LiterationSans Nerd Font", size: 11pt, lang: "en")
+#set text(font: sys.inputs.at("font", default: "Liberation Sans"), size: 11pt, lang: "en")
 #set par(leading: 5.1pt, spacing: 5pt)
 #set list(indent: 0pt, body-indent: 14pt)
 #show link: underline

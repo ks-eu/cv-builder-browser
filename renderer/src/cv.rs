@@ -142,7 +142,7 @@ pub struct Skill {
 
 fn check_link(link: &str) -> Result<(), &'static str> {
     let uri = link
-        .parse::<axum::http::Uri>()
+        .parse::<http::Uri>()
         .map_err(|_| "invalid web address")?;
     if !matches!(uri.scheme_str(), Some("http" | "https")) || uri.host().is_none_or(str::is_empty) {
         return Err("expected an absolute HTTP or HTTPS link");

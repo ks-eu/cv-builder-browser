@@ -3,7 +3,7 @@ use std::process::{Command, Stdio};
 
 fn sample_pdf() -> &'static [u8] {
     static PDF: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
-    PDF.get_or_init(|| backend::generate_pdf(include_bytes!("../../cv.json")).unwrap())
+    PDF.get_or_init(|| renderer::generate_pdf(include_bytes!("../../cv.json")).unwrap())
 }
 
 fn inspect(pdf: &[u8], tool: &str, args: &[&str]) -> String {
@@ -30,7 +30,7 @@ fn text() -> String {
 fn reference_header() {
     assert!(text().starts_with("Alex Morgan alex.morgan@example.com | linkedin.com/in/alex-morgan-example | github.com/alex-example"));
     let pdf = sample_pdf();
-    assert!(inspect(pdf, "pdffonts", &["-"]).contains("LiterationSans"));
+    assert!(inspect(pdf, "pdffonts", &["-"]).contains("LiberationSans"));
     assert!(inspect(pdf, "pdfinfo", &["-"]).contains("(A4)"));
 }
 
@@ -148,7 +148,7 @@ fn renders_skills() {
 
 #[test]
 fn generate_pdf_from_json() {
-    let pdf = backend::generate_pdf(include_bytes!("../../cv.json")).unwrap();
+    let pdf = renderer::generate_pdf(include_bytes!("../../cv.json")).unwrap();
     assert!(pdf.starts_with(b"%PDF-"));
     let rendered = inspect(&pdf, "pdftotext", &["-", "-"]);
     assert_eq!(
@@ -163,9 +163,9 @@ fn generate_pdf_from_json() {
     ] {
         assert!(urls.contains(link));
     }
-    assert!(backend::generate_pdf(b"{").is_err());
+    assert!(renderer::generate_pdf(b"{").is_err());
     let input = br#"{"header":{"name":" "},"sections":[]}"#;
-    assert!(backend::generate_pdf(input).is_err());
+    assert!(renderer::generate_pdf(input).is_err());
 }
 
 #[test]
@@ -175,7 +175,7 @@ fn cv_content_is_literal_and_cannot_set_mail_headers() {
        "header":{"name":"Zoë Example"},
        "sections":[{"type":"summary","entries":[{"text":message}]}]
     });
-    let pdf = backend::generate_pdf(&serde_json::to_vec(&input).unwrap()).unwrap();
+    let pdf = renderer::generate_pdf(&serde_json::to_vec(&input).unwrap()).unwrap();
     let output = inspect(&pdf, "pdftotext", &["-", "-"]);
     assert!(
         output.contains("Zoë Example") && output.contains(message),
@@ -183,8 +183,8 @@ fn cv_content_is_literal_and_cannot_set_mail_headers() {
     );
     input["header"]["email"] = serde_json::json!("user@example.com?subject=unexpected");
     assert!(matches!(
-        backend::generate_pdf(&serde_json::to_vec(&input).unwrap()),
-        Err(backend::CvError::Invalid(_))
+        renderer::generate_pdf(&serde_json::to_vec(&input).unwrap()),
+        Err(renderer::CvError::Invalid(_))
     ));
 }
 
@@ -214,7 +214,7 @@ fn pages_keep_all_entries_and_omit_empty_sections() {
             }]}
         ]
     });
-    let pdf = backend::generate_pdf(&serde_json::to_vec(&input).unwrap()).unwrap();
+    let pdf = renderer::generate_pdf(&serde_json::to_vec(&input).unwrap()).unwrap();
     let output = inspect(&pdf, "pdftotext", &["-", "-"]);
     assert!(output.matches('\u{c}').count() > 1);
     assert_eq!(output.matches("Westbridge Institute").count(), 80);
@@ -236,7 +236,7 @@ fn sample_fits_one_page() {
 fn generates_pdf_without_typst_on_path() {
     const CHILD: &str = "CV_BUILDER_TEST_WITHOUT_TYPST";
     if std::env::var_os(CHILD).is_some() {
-        let pdf = backend::generate_pdf(include_bytes!("../../cv.json")).unwrap();
+        let pdf = renderer::generate_pdf(include_bytes!("../../cv.json")).unwrap();
         assert!(pdf.starts_with(b"%PDF-"));
         return;
     }
