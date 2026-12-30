@@ -1,0 +1,162 @@
+{
+  "header": {
+    "name": "Alex Morgan",
+    "email": "alex.morgan@example.com",
+    "github": "https://github.com/alex-example",
+    "linkedin": "https://www.linkedin.com/in/alex-morgan-example"
+  },
+  "sections": [
+    {
+      "type": "summary",
+      "entries": [
+        {
+          "text": "Software engineer building tools for transport planners and dispatchers to track delays and plan routes."
+        }
+      ]
+    },
+    {
+      "type": "education",
+      "entries": [
+        {
+          "institution": "University of Bristol",
+          "qualification": "BSc Computer Science",
+          "start": "2019-09",
+          "end": "2022-06",
+          "summary": "First-class honours, specialising in databases and transport modelling.",
+          "bullets": [
+            "Compared three methods for forecasting train delays using two years of arrival records.",
+            "Studied database systems, algorithms and data visualisation."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "work_experience",
+      "entries": [
+        {
+          "title": "Software Engineer",
+          "employer": "Northbank Logistics",
+          "location": "Bristol, UK",
+          "start": "2022-07",
+          "end": null,
+          "summary": "Build routing tools for dispatchers managing 12,000 deliveries a day.",
+          "bullets": [
+            "Cut route planning time from 18 minutes to 6 by caching travel times between frequent stops.",
+            "Worked with six dispatchers to simplify the late deliveries report, saving 30 minutes per shift."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "projects",
+      "entries": [
+        {
+          "name": "Rail Delay Explorer",
+          "stack": [
+            "Rust",
+            "Axum",
+            "SQLite",
+            "JavaScript"
+          ],
+          "summary": "Built a web application that compares delays across 40 commuter routes.",
+          "bullets": [
+            "Processed 3 GB of timetable records using less than 150 MB of memory.",
+            "Reduced median query time from 420 ms to 35 ms by indexing station pairs and departure times.",
+            "Added tests for cancelled services, overnight journeys and daylight saving changes."
+          ],
+          "github": "https://github.com/alex-example/rail-delay"
+        }
+      ]
+    },
+    {
+      "type": "volunteering",
+      "entries": [
+        {
+          "title": "Volunteer Ride Coordinator",
+          "employer": "Avon Community Cycling",
+          "location": "Bristol, UK",
+          "start": "2023-03",
+          "end": "2025-10",
+          "summary": "Organised monthly group rides for people new to cycling in the city.",
+          "bullets": [
+            "Mapped eight low-traffic routes and recorded accessible rest stops for each ride.",
+            "Trained 12 volunteers to lead rides and carry out pre-ride bicycle checks."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "publications",
+      "entries": [
+        {
+          "title": "Forecasting Delays on Regional Rail Routes",
+          "date": "2023-11",
+          "authors": [
+            "Alex Morgan",
+            "Sam Rivera",
+            "Priya Chen"
+          ],
+          "journal": "Journal of Regional Transport Data",
+          "summary": "Compared three forecasting methods for morning and evening commuter services.",
+          "bullets": [
+            "Evaluated each method against six months of previously unseen arrival records.",
+            "Published the evaluation scripts and a guide to reproducing the results."
+          ],
+          "url": "https://example.org/publications/rail-delays"
+        }
+      ]
+    },
+    {
+      "type": "certifications",
+      "entries": [
+        {
+          "name": "Certificate in Transport Data Analysis",
+          "date": "2024-03",
+          "institution": "Westbridge Institute of Transport"
+        }
+      ]
+    },
+    {
+      "type": "awards",
+      "entries": [
+        {
+          "name": "Community Mobility Award",
+          "date": "2025-09",
+          "institution": "Avon Cycling Forum",
+          "summary": "Recognised for creating a network of beginner-friendly cycle routes across Bristol."
+        }
+      ]
+    },
+    {
+      "type": "skills",
+      "entries": [
+        {
+          "category": "Programming Languages",
+          "skills": [
+            "Rust",
+            "Python",
+            "JavaScript",
+            "SQL"
+          ]
+        },
+        {
+          "category": "Technologies",
+          "skills": [
+            "SQLite",
+            "Axum",
+            "Docker",
+            "Git",
+            "Linux"
+          ]
+        },
+        {
+          "category": "Languages",
+          "skills": [
+            "English (native)",
+            "Spanish (professional working proficiency)"
+          ]
+        }
+      ]
+    }
+  ]
+}
