@@ -260,45 +260,40 @@ All entry fields in the table are required. Each value is a string unless marked
 
 ## Generating a PDF
 
-Install LiterationSans Nerd Font for the reference layout. If you have the Typst CLI, run `typst compile cv.typ` from the repository root to render the example into [cv.pdf](cv.pdf). That standalone command reads the local fixture directly and skips Rust validation.
+Preview and Export PDF run [the Rust renderer](renderer/src/pdf.rs) in a browser worker. The first render loads the Wasm module. The browser keeps CV data and font files local. Export reuses the preview when the CV and font selection are unchanged.
 
-For incoming JSON, call the synchronous Rust library function from [backend/src/pdf.rs](backend/src/pdf.rs).
+The editor accepts up to 2 MiB of UTF-8 JSON. The smallest complete CV is `{"header":{"name":"Alex Morgan"},"sections":[]}`. The renderer validates the [CV fields](renderer/src/cv.rs) and compiles [cv.typ](cv.typ) in memory. The Wasm export `render_pdf(cv_json, font_family, font_files)` takes JSON text, a family label and an array of Uint8Array font files. It returns PDF bytes. Native tests call `generate_pdf(input: &[u8])` with the default font.
 
-```rust
-pub fn generate_pdf(input: &[u8]) -> Result<Vec<u8>, CvError>
-```
+### Fonts
 
-Serde maps the input to [the CV types](backend/src/cv.rs). Rust checks the fields and serialises the validated CV. The embedded Typst compiler reads `cv.typ` and the request-specific `cv.json` from memory through its `World` interface. It discovers system fonts and can also use Typst’s bundled fonts. The PDF exporter returns bytes directly to Rust. The backend does not require the Typst CLI.
+Liberation Sans comes bundled with the app under the [SIL Open Font License](frontend/public/LiberationSans-LICENSE.txt). Choose **Use system fonts** to grant access to installed families in supported browsers over HTTPS or localhost. The app reads font bytes only for the chosen family. Alternatively, use **Open font files** to select .ttf or .otf files from one family together. Include regular, bold and italic faces for best results.
 
-`CvError` distinguishes JSON or schema errors, invalid field values and Typst compilation or PDF export diagnostics. When integrating with Axum, run this blocking call through `tokio::task::spawn_blocking`.
+Drafts retain the font selection label. After a reload, grant access to system fonts again or reopen your files to restore a custom font. You can always switch to Liberation Sans. Fonts can change line breaks and page count.
 
-Run `cargo test --manifest-path backend/Cargo.toml` from the repository root. The PDF tests also require the Poppler commands `pdftotext`, `pdfinfo` and `pdffonts`.
+### Build and deploy
 
-## HTTP endpoint
-
-Run `cargo run --manifest-path backend/Cargo.toml` from the repository root. Send the complete CV object as the request body to `POST /cv/pdf`.
+Install Rust with rustup and Node.js with npm. From the repository root run
 
 ```sh
-curl --fail-with-body --show-error \
-  -H 'Content-Type: application/json' \
-  --data-binary @cv.json \
-  http://127.0.0.1:3000/cv/pdf -o /tmp/preview.pdf
+rustup target add wasm32-unknown-unknown
+cargo install wasm-pack --locked
+cd frontend
+npm ci
+npm run dev
 ```
 
-A successful request returns `200 OK` with `Content-Type: application/pdf` and `Content-Disposition: attachment; filename="cv.pdf"`. The server sends `Cache-Control: no-store` for both downloads and handler errors.
+Restart the development server after changing Rust, the template or bundled fonts to rebuild Wasm. Run `npm run build` in `frontend` for production. Publish the contents of `frontend/dist/` on a static host. Serve .wasm files as `application/wasm` with HTTP compression enabled. Relative asset URLs support deployment under a subdirectory.
 
-The smallest complete payload is `{"header":{"name":"Alex Morgan"},"sections":[]}`. The server accepts UTF-8 JSON up to 2 MiB. Media type parameters are allowed. Omit Content-Encoding or use identity.
+### Tests
 
-Handler errors return JSON such as `{"error":"invalid_json","message":"Expected a UTF-8 JSON document."}`. Use the error code for program logic.
+Install Poppler for `pdftotext`, `pdfinfo` and `pdffonts`. From the repository root run
 
-| Status | Code | Meaning |
-| --- | --- | --- |
-| 400 | `invalid_json` | Invalid UTF-8, empty body, JSON syntax error or unexpected end |
-| 400 | `invalid_body` | Request body could not be read |
-| 413 | `payload_too_large` | Request exceeded 2 MiB |
-| 415 | `unsupported_media_type` | Missing or unsupported media type or encoding |
-| 422 | `invalid_cv` | Schema or validation failure |
-| 500 | `render_failed` | Compilation, export or worker failure |
-| 503 | `renderer_busy` | One render is already running. Retry after it finishes. |
+```sh
+cargo test --manifest-path renderer/Cargo.toml
+cd frontend
+npm test
+npx playwright install chromium
+npm run e2e
+```
 
-The first detected error determines the response. Axum handles unknown paths and unsupported methods with 404 and 405. The server runs one render at a time. If a client disconnects during rendering, the worker holds its slot until it exits.
+The browser tests build and serve the production site without a PDF API.
